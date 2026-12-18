@@ -26,7 +26,7 @@ RAG가 "질문 -> 검색 -> 답변" 한 번으로 끝났다면, 이 에이전트
 | 에이전트 평가 (실제 API, 40문항) + LLM 판정 | 완료 (아래 "에이전트 평가") |
 | 어려운 문항 30개 (개선용 15 + 최종 시험 15) | 완료 (아래 "어려운 문항과 최종 시험") |
 | MCP 서버 (같은 도구 4종) | 완료 (아래 "MCP 서버로 쓰기") |
-| HTTP API(FastAPI) + Docker + CI | 완료 (아래 "HTTP API와 Docker"). Docker 빌드는 CI에서 확인 (이 PC에는 Docker 없음) |
+| HTTP API(FastAPI) + Docker + CI | 완료 (아래 "HTTP API와 Docker"). GitHub Actions에서 테스트 218개, 이미지 빌드, 컨테이너 /health(토크나이저 kiwi)·/rfps·MCP 확인 통과 |
 | Streamlit 데모 | 로컬 실행 확인. 공개 배포는 준비 중 |
 | 테스트 | 218개 통과 (에이전트 70, MCP 2, API 5, 데모 3 + 이관한 파이프라인). API 키 없이 가짜 클라이언트로 돈다 |
 
