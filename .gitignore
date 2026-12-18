@@ -1,0 +1,21 @@
+# 비밀 값
+.env
+*.env
+!.env.example
+
+# 원본 RFP와 가공 결과는 공개 저장소에 올리지 않는다 (DATA.md 참고)
+data/raw/
+data/processed/
+data/index/
+data/collection_log.json
+
+# 실행 로그·평가 결과
+runs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

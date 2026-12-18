@@ -1,0 +1,10 @@
+# 서빙(API, MCP 서버, 데모)에 필요한 패키지만. 전처리·청킹 의존성(rhwp, pdfplumber, kss 등)은 빠져 있다.
+# 버전은 uv.lock에서 쓰는 것과 맞춘다.
+openai==3.73.0
+python-dotenv==1.2.4
+kiwipiepy==0.23.2
+# Kiwi 토크나이저가 든 src/chunking이 불러오는 패키지
+langchain-text-splitters==1.2.0
+fastapi==0.168.3
+uvicorn==0.58.0
+mcp==2.3.0

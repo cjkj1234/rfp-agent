@@ -1,0 +1,55 @@
+[project]
+name = "rfp-agent"
+version = "0.1.0"
+description = "공공 제안요청서(RFP) 분석 도구 호출 에이전트 (입찰메이트 확장)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    # 전처리·청킹 (중급 프로젝트에서 본인이 만든 파이프라인 재사용)
+    "rhwp-python==0.8.1",
+    "pdfplumber==0.11.10",
+    "kiwipiepy==0.23.2",
+    "kss==6.0.6",
+    "tiktoken==0.13.0",
+    "langchain-text-splitters>=1.1.2",
+    # 에이전트
+    "openai>=2.0.0",
+    "python-dotenv>=1.2.2",
+]
+
+[project.optional-dependencies]
+# MCP 서버 (src/mcp_server.py)
+mcp = [
+    "mcp>=2.3",
+]
+# HTTP API (src/api.py)
+api = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.27",
+]
+# Streamlit 데모 (app/streamlit_app.py)
+demo = [
+    "streamlit>=1.40",
+    "huggingface-hub>=0.30",
+]
+# 2주차: 벡터 검색(하이브리드)용
+dense = [
+    "chromadb>=1.5.9",
+    "langchain-chroma>=1.1.0",
+    "langchain-openai>=1.3.5",
+    "rank-bm25>=0.2.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.15.22",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+extend-exclude = [".env", ".env.example", "*.env", "data"]

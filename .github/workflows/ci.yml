@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install
+        run: uv sync --frozen --extra mcp --extra api --extra demo
+      - name: Lint (에이전트·서빙 코드. 중급 프로젝트에서 옮긴 파이프라인은 제외)
+        run: >
+          uv run ruff check src/agent src/api.py src/mcp_server.py app
+          scripts/ask.py scripts/evaluate.py scripts/judge.py scripts/smoke_tools.py scripts/grep_rfp.py
+          scripts/mcp_smoke.py scripts/make_sample_corpus.py scripts/build_manifest.py
+          tests/_agent_fixtures.py tests/test_agent_*.py tests/test_api.py tests/test_mcp_server.py tests/test_streamlit_app.py
+      - name: Test (실제 RFP·API 키 없이 가짜 코퍼스와 가짜 클라이언트로)
+        run: uv run pytest -q --ignore=tests/test_advanced_indexing.py -W ignore::SyntaxWarning
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t rfp-agent .
+      - name: Smoke test with sample corpus
+        run: |
+          python3 scripts/make_sample_corpus.py /tmp/sample
+          docker run -d --name api -p 8000:8000 -v /tmp/sample:/app/data/processed:ro rfp-agent
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/health | grep '"docs":3'
+          curl -fsS http://127.0.0.1:8000/health | grep '"tokenizer":"kiwi"'
+          curl -fsS -G --data-urlencode "keyword=한국은행" http://127.0.0.1:8000/rfps | grep '"count":1'
+          docker exec api python -c "from src.mcp_server import build_server; build_server(); print('mcp ok')"
+      - name: Logs on failure
+        if: failure()
+        run: docker logs api || true
