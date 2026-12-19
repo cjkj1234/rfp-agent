@@ -6,8 +6,9 @@
 - 화면에는 답, 도구 호출 과정, 출처 문서(나라장터 링크)만 보인다. 원문 전체는 보여 주지 않는다 (DATA.md).
 - 설정 (환경 변수 또는 Streamlit secrets): OPENAI_API_KEY, OPENAI_MODEL, RFP_PROCESSED_DIR,
   DEMO_DAILY_LIMIT(하루 전체 질문 수, 기본 100), DEMO_SESSION_LIMIT(접속 한 번당, 기본 10)
-- 배포(Streamlit Cloud)에서는 전처리 결과가 저장소에 없으므로, HF_DATA_REPO(비공개 Hugging Face 데이터셋)와
-  HF_TOKEN을 주면 처음 한 번 내려받는다.
+- 배포(Streamlit Cloud)에서는 전처리 결과가 저장소에 없으므로 처음 한 번 내려받는다. 둘 중 하나를 준다.
+  - CORPUS_GITHUB_REPO(비공개 GitHub 저장소, 예: owner/rfp-agent-corpus)와 CORPUS_GITHUB_TOKEN(Contents 읽기 전용)
+  - HF_DATA_REPO(비공개 Hugging Face 데이터셋)와 HF_TOKEN
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 import threading
 from datetime import date
 from pathlib import Path
@@ -24,8 +26,9 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "app")]
-load_dotenv(ROOT / ".env")  # 로컸 실행용. 배포에서는 Streamlit secrets
+load_dotenv(ROOT / ".env")  # 로컬 실행용. 배포에서는 Streamlit secrets
 
+from corpus import download_from_github, download_from_hf, has_corpus
 from render import answer_html
 
 from src.agent.agent import DEFAULT_MODEL, make_client, run_agent
@@ -56,32 +59,19 @@ def setting(name: str, default: str | None = None) -> str | None:
     return os.environ.get(name, default)
 
 
-CORPUS_STEMS = ("documents_advanced_v1", "blocks_advanced_v1", "chunks_advanced_v2")
-
-
-def _has_corpus(data_dir: Path) -> bool:
-    """전처리 파일 3종이 모두 있는지 (.jsonl 또는 .jsonl.gz)."""
-    return all(any(data_dir.glob(f"{stem}.jsonl*")) for stem in CORPUS_STEMS)
-
-
 def ensure_corpus(data_dir: Path) -> Path:
-    """로컸에 전처리 결과가 없고 HF_DATA_REPO가 있으면 비공개 데이터셋에서 받는다."""
-    if _has_corpus(data_dir):
+    """로컬에 전처리 결과가 없으면 비공개 저장소(GitHub 또는 Hugging Face)에서 받는다."""
+    if has_corpus(data_dir):
         return data_dir
-    repo = setting("HF_DATA_REPO")
-    if not repo:
-        raise FileNotFoundError(f"전처리 결과가 없습니다: {data_dir} (RFP_PROCESSED_DIR 또는 HF_DATA_REPO를 설정하세요)")
-    from huggingface_hub import snapshot_download
-
-    local = Path(
-        snapshot_download(
-            repo_id=repo,
-            repo_type="dataset",
-            token=setting("HF_TOKEN"),
-            allow_patterns=[f"{stem}.jsonl*" for stem in CORPUS_STEMS],
+    if repo := setting("CORPUS_GITHUB_REPO"):
+        local = download_from_github(repo, setting("CORPUS_GITHUB_TOKEN"), Path(tempfile.gettempdir()) / "rfp-agent-corpus")
+    elif repo := setting("HF_DATA_REPO"):
+        local = download_from_hf(repo, setting("HF_TOKEN"))
+    else:
+        raise FileNotFoundError(
+            f"전처리 결과가 없습니다: {data_dir} (RFP_PROCESSED_DIR, CORPUS_GITHUB_REPO, HF_DATA_REPO 중 하나를 설정하세요)"
         )
-    )
-    if not _has_corpus(local):
+    if not has_corpus(local):
         raise FileNotFoundError(f"{repo}에 전처리 파일이 없습니다")
     return local
 

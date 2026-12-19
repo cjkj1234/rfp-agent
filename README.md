@@ -129,6 +129,8 @@ src/
 app/
   streamlit_app.py  # 데모 (도구 호출 과정 실시간 표시)
   render.py         # 답 표시용 변환 (HTML 이스케이프 후 굵은 글씨)
+  corpus.py         # 배포용 코퍼스 내려받기 (비공개 GitHub 저장소 또는 HF 데이터셋)
+  requirements.txt  # Streamlit Cloud용 의존성
 Dockerfile, requirements-serve.txt, .github/workflows/ci.yml
 scripts/
   build_manifest.py   # raw + metadata -> documents_v2.jsonl
@@ -202,6 +204,12 @@ CI(`.github/workflows/ci.yml`)는 테스트 뒤 이미지를 빌드하고, 가�
 uv sync --extra demo
 streamlit run app/streamlit_app.py
 ```
+
+### 배포 (Streamlit Community Cloud)
+- 진입 파일 `app/streamlit_app.py`, 의존성은 같은 폴더의 `app/requirements.txt`(데모에 필요한 패키지만, 저장소 루트의 `uv.lock`보다 먼저 쓰임). Python 3.12.
+- 전처리 결과는 원문이 들어 있어 공개 저장소에 없다. gzip으로 줄여(약 17MB) 비공개 저장소에 두고, 앱이 처음 런당 한 번 내려받는다 (`app/corpus.py`).
+- secrets: `OPENAI_API_KEY`, `CORPUS_GITHUB_REPO` + `CORPUS_GITHUB_TOKEN`(그 저장소만 Contents 읽기 전용인 fine-grained 토큰). Hugging Face 비공개 데이터셋을 쓸 때는 `HF_DATA_REPO` + `HF_TOKEN`.
+- 메모리: 코퍼스를 올리면 약 800MB (Community Cloud 상한 약 2.7GB 안).
 
 ## 실행
 이 PC에서는 uv와 Python 3.12를 `취업/.tools/`에만 설치했다 (시스템 PATH는 건드리지 않음). 터미널에서 쓸 때는 `..\.tools\uv\uv.exe`를 `uv` 대신 쓴다.
