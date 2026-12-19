@@ -4,6 +4,8 @@
 RAG가 "질문 -> 검색 -> 답변" 한 번으로 끝났다면, 이 에이전트는 질문에 맞춰 도구를 골라 여러 번 부르고
 (검색 -> 섹션 읽기 -> 표 읽기 -> 다른 사업과 비교) 출처를 붙여 답한다.
 
+**공개 데모: https://rfp-agent-demo.streamlit.app/** (접속 한 번에 10문항, 하루 100문항. 한동안 접속이 없으면 잠들어 있어 깨우는 데 수십 초 걸릴 수 있다)
+
 ## 한눈에 보기
 | 시험 | 한 번 검색 RAG (상위 5개) | 에이전트 (`gpt-6-luna`) |
 |---|---|---|
@@ -27,8 +29,8 @@ RAG가 "질문 -> 검색 -> 답변" 한 번으로 끝났다면, 이 에이전트
 | 어려운 문항 30개 (개선용 15 + 최종 시험 15) | 완료 (아래 "어려운 문항과 최종 시험") |
 | MCP 서버 (같은 도구 4종) | 완료 (아래 "MCP 서버로 쓰기") |
 | HTTP API(FastAPI) + Docker + CI | 완료 (아래 "HTTP API와 Docker"). GitHub Actions에서 테스트 218개, 이미지 빌드, 컨테이너 /health(토크나이저 kiwi)·/rfps·MCP 확인 통과 |
-| Streamlit 데모 | 로컬 실행 확인. 공개 배포는 준비 중 |
-| 테스트 | 218개 통과 (에이전트 70, MCP 2, API 5, 데모 3 + 이관한 파이프라인). API 키 없이 가짜 클라이언트로 돈다 |
+| Streamlit 데모 | 공개 배포: https://rfp-agent-demo.streamlit.app/ (Streamlit Community Cloud, 아래 "배포") |
+| 테스트 | 224개 통과 (에이전트 72, MCP 2, API 5, 데모 7 + 이관한 파이프라인). API 키 없이 가짜 클라이언트로 돈다 |
 
 ## 에이전트 평가 (2026-12-18)
 같은 40문항을 세 방식으로 돌리고, 답 내용을 더 큰 모델(`gpt-6.2-sol`)이 원문 기준 정답과 비교해 채점했다.
@@ -206,6 +208,7 @@ streamlit run app/streamlit_app.py
 ```
 
 ### 배포 (Streamlit Community Cloud)
+주소: https://rfp-agent-demo.streamlit.app/ (main 브랜치에 push하면 다시 배포된다)
 - 진입 파일 `app/streamlit_app.py`, 의존성은 같은 폴더의 `app/requirements.txt`(데모에 필요한 패키지만, 저장소 루트의 `uv.lock`보다 먼저 쓰임). Python 3.12.
 - 전처리 결과는 원문이 들어 있어 공개 저장소에 없다. gzip으로 줄여(약 17MB) 비공개 저장소에 두고, 앱이 처음 런당 한 번 내려받는다 (`app/corpus.py`).
 - secrets: `OPENAI_API_KEY`, `CORPUS_GITHUB_REPO` + `CORPUS_GITHUB_TOKEN`(그 저장소만 Contents 읽기 전용인 fine-grained 토큰). Hugging Face 비공개 데이터셋을 쓸 때는 `HF_DATA_REPO` + `HF_TOKEN`.
