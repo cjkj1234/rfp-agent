@@ -293,16 +293,10 @@ class RfpStore:
     @classmethod
     def from_processed(cls, processed_dir: str | Path, tokenizer: Tokenizer | None = None) -> RfpStore:
         root = Path(processed_dir)
-        chunk_path = next(
-            (p for p in (root / "chunks_advanced_v2.jsonl.gz", root / "chunks_advanced_v2.jsonl") if p.exists()),
-            None,
-        )
-        if chunk_path is None:
-            raise FileNotFoundError(f"청크 파일이 없습니다: {root}/chunks_advanced_v2.jsonl(.gz)")
         return cls.from_records(
-            _read_jsonl(root / "documents_advanced_v1.jsonl"),
-            _read_jsonl(root / "blocks_advanced_v1.jsonl"),
-            _read_jsonl(chunk_path),
+            _read_jsonl(_jsonl_path(root, "documents_advanced_v1")),
+            _read_jsonl(_jsonl_path(root, "blocks_advanced_v1")),
+            _read_jsonl(_jsonl_path(root, "chunks_advanced_v2")),
             tokenizer=tokenizer,
         )
 
@@ -425,6 +419,14 @@ class RfpStore:
 
     def tables(self, doc_id: str) -> list[Block]:
         return [b for b in self.blocks.get(doc_id, []) if b.content_type == "table" and b.text.strip()]
+
+
+def _jsonl_path(root: Path, stem: str) -> Path:
+    """<stem>.jsonl.gz가 있으면 그것, 없으면 <stem>.jsonl (배포용으로 압축한 파일도 읽는다)."""
+    for path in (root / f"{stem}.jsonl.gz", root / f"{stem}.jsonl"):
+        if path.exists():
+            return path
+    raise FileNotFoundError(f"전처리 파일이 없습니다: {root}/{stem}.jsonl(.gz)")
 
 
 def _read_jsonl(path: Path) -> Iterator[dict[str, Any]]:

@@ -56,8 +56,12 @@ def setting(name: str, default: str | None = None) -> str | None:
     return os.environ.get(name, default)
 
 
+CORPUS_STEMS = ("documents_advanced_v1", "blocks_advanced_v1", "chunks_advanced_v2")
+
+
 def _has_corpus(data_dir: Path) -> bool:
-    return (data_dir / "documents_advanced_v1.jsonl").exists() and any(data_dir.glob("chunks_advanced_v2.jsonl*"))
+    """전처리 파일 3종이 모두 있는지 (.jsonl 또는 .jsonl.gz)."""
+    return all(any(data_dir.glob(f"{stem}.jsonl*")) for stem in CORPUS_STEMS)
 
 
 def ensure_corpus(data_dir: Path) -> Path:
@@ -74,7 +78,7 @@ def ensure_corpus(data_dir: Path) -> Path:
             repo_id=repo,
             repo_type="dataset",
             token=setting("HF_TOKEN"),
-            allow_patterns=["documents_advanced_v1.jsonl", "blocks_advanced_v1.jsonl", "chunks_advanced_v2.jsonl*"],
+            allow_patterns=[f"{stem}.jsonl*" for stem in CORPUS_STEMS],
         )
     )
     if not _has_corpus(local):
