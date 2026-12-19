@@ -91,6 +91,8 @@ class StreamlitAppTest(unittest.TestCase):
         page = " ".join(m.value for m in at.markdown)
         self.assertIn("4,203,148,000원", page)
         self.assertIn("search_rfp", page)  # 도구 호출 과정 표시
+        sidebar_caption = " ".join(c.value for c in at.sidebar.caption)
+        self.assertIn("남은 질문 0개", sidebar_caption)  # 같은 실행에서 바로 줄어듦
         at.chat_input[0].set_value("한 번 더").run()  # 접속당 1문항 제한
         self.assertTrue(any("다 썼어요" in w.value for w in at.warning))
 

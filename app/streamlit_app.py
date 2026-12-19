@@ -167,7 +167,13 @@ def main() -> None:
             doc = tools.store.docs[row["doc_id"]]
             st.markdown(f"- {doc.demand_org}: [{doc.title}]({doc.source_url})")
         st.divider()
-        st.caption(f"모델 `{model}` · 이번 접속에서 남은 질문 {session_limit - st.session_state.get('asked', 0)}개")
+        remaining_slot = st.empty()  # 질문을 받은 뒤 같은 실행 안에서 다시 그린다
+
+    def show_remaining() -> None:
+        left = max(session_limit - st.session_state.get("asked", 0), 0)
+        remaining_slot.caption(f"모델 `{model}` · 이번 접속에서 남은 질문 {left}개")
+
+    show_remaining()
 
     st.title("RFP 분석 에이전트")
     st.write(
@@ -205,6 +211,7 @@ def main() -> None:
         st.warning("오늘 데모 질문 한도를 다 썼어요. 내일 다시 시도해 주세요.")
         return
     st.session_state["asked"] = st.session_state.get("asked", 0) + 1
+    show_remaining()
 
     with st.chat_message("assistant"):
         with st.status("도구를 고르는 중이에요", expanded=True) as status:
